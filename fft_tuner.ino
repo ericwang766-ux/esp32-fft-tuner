@@ -37,7 +37,64 @@ void loop() {
   FFT.windowing(FFTWindow::Hamming, FFTDirection::Forward);
   FFT.compute(FFTDirection::Forward);
   FFT.complexToMagnitude();
-  if(FFT.majorPeak() > 65.41) Serial.println(freqToNote(FFT.majorPeak()));
+  int maxPeaks = 32;
+  double maxMag = 0;
+  int numPeaks = 0; 
+  int minBin = (int) round((120.0 * samples / samplingFrequency));
+  int maxBin = (int) round((1500.0 * samples / samplingFrequency));
+  int maxMagBin;
+  for(int i = minBin; i <= maxBin ; i++){
+    if(vReal[i] > vReal[i-1] && vReal[i] > vReal[i+1]){
+      if(vReal[i] > maxMag){
+        maxMag = vReal[i];
+        maxMagBin = i;
+      } 
+    }
+  }
+  if(maxMag > 2000){
+  double threshold = .20 * maxMag ; 
+  double sThreshold = .6 * maxMag; 
+  double peaks[maxPeaks];
+  double peaksBin[maxPeaks];
+  int maxMagPeaksIndex;
+  for(int i = minBin; i <= maxBin; i++){
+    if(numPeaks > 32) break;
+    if(vReal[i] > vReal[i-1] && vReal[i] > vReal[i+1] && vReal[i] > threshold){
+      if(i == maxMagBin) maxMagPeaksIndex = numPeaks;
+      double peakFreq = i * (samplingFrequency / samples);
+      peaks[numPeaks]= peakFreq;
+      peaksBin[numPeaks] = i;
+      numPeaks++;
+    }
+  }
+  double newPeaks[maxPeaks];
+  for(int i = 0; i < numPeaks; i++){
+    int bin = peaksBin[i];
+    double alpha = vReal[bin - 1];
+    double beta = vReal[bin];
+    double gamma = vReal[bin + 1];
+    double fractionalDiff = 0.5 * ((alpha - gamma)/(alpha - (2*beta) + gamma));
+    double adjustedFrequency = ((bin + fractionalDiff)*samplingFrequency) / samples;
+    peaks[i] = adjustedFrequency;
+  }
+
+  boolean exactNote = false;
+  double resultFrequency; 
+  for(int i = 1; i < numPeaks - 1; i++){
+    if(abs(peaks[i] - peaks[i-1]) < 5){
+      exactNote = true; 
+    }
+  }
+  if(exactNote){
+    Serial.println(freqToNote(peaks[maxMagPeaksIndex]));
+  }else{
+    if(maxMagPeaksIndex != 0){
+      Serial.println(freqToNote(abs(peaks[maxMagPeaksIndex] - peaks[maxMagPeaksIndex - 1])));
+    }else{
+      Serial.println(freqToNote(abs(peaks[maxMagPeaksIndex] - peaks[maxMagPeaksIndex + 1])));
+    }
+  }
+}
   
 }
 
