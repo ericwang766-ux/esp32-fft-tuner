@@ -51,9 +51,8 @@ void loop() {
       } 
     }
   }
-  if(maxMag > 2000){
-  double threshold = .20 * maxMag ; 
-  double sThreshold = .6 * maxMag; 
+  if(maxMag > 1500){
+  double threshold = .15 * maxMag ; 
   double peaks[maxPeaks];
   double peaksBin[maxPeaks];
   int maxMagPeaksIndex;
@@ -88,14 +87,17 @@ void loop() {
   if(exactNote){
     Serial.println(freqToNote(peaks[maxMagPeaksIndex]));
   }else{
-    if(maxMagPeaksIndex != 0){
-      Serial.println(freqToNote(abs(peaks[maxMagPeaksIndex] - peaks[maxMagPeaksIndex - 1])));
-    }else{
-      Serial.println(freqToNote(abs(peaks[maxMagPeaksIndex] - peaks[maxMagPeaksIndex + 1])));
-    }
+    double minDiff = peaks[0];
+      for(int i = 1; i < numPeaks - 1; i ++){
+        double diff = abs(peaks[i] - peaks[i-1]);
+        if(diff < minDiff){
+          minDiff = diff;
+        }
+      }
+      Serial.println(freqToNote(minDiff));
   }
 }
-  
+
 }
 
 String freqToNote(double frequency){
